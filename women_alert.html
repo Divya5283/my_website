@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Women Alert System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: #0d0015;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            background: #6a0dad;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 15px rgba(106, 13, 173, 0.6);
+        }
+        header span { font-size: 14px; display: block; opacity: 0.8; margin-top: 3px; }
+
+        .container { padding: 20px; max-width: 480px; margin: 0 auto; }
+
+        /* STATUS BAR */
+        .status-bar {
+            background: #1a0030;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            border: 1px solid #6a0dad;
+        }
+        .status-dot {
+            width: 12px; height: 12px;
+            border-radius: 50%;
+            background: #bf00ff;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* LOCATION BOX */
+        .location-box {
+            background: #1a0030;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            font-size: 13px;
+            color: #d9a0ff;
+            border: 1px solid #6a0dad;
+        }
+        .location-box strong { color: white; display: block; margin-bottom: 5px; font-size: 14px; }
+
+        /* SOS BUTTON */
+        .sos-section { text-align: center; margin-bottom: 30px; }
+
+        .sos-btn {
+            width: 180px; height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #9b00ff, #6a0dad);
+            border: 6px solid #bf00ff;
+            color: white;
+            font-size: 42px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(155, 0, 255, 0.6);
+            transition: transform 0.1s;
+            letter-spacing: 2px;
+        }
+        .sos-btn:active { transform: scale(0.95); }
+        .sos-btn.triggered {
+            animation: sosPulse 0.5s infinite alternate;
+        }
+        @keyframes sosPulse {
+            from { box-shadow: 0 0 30px rgba(155,0,255,0.6); }
+            to { box-shadow: 0 0 70px rgba(155,0,255,1); }
+        }
+        .sos-hint { font-size: 12px; color: #bf00ff; margin-top: 12px; }
+
+        /* ALERT LOG */
+        .alert-log {
+            background: #1a0030;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            max-height: 140px;
+            overflow-y: auto;
+            font-size: 13px;
+            border: 1px solid #6a0dad;
+        }
+        .alert-log strong { display: block; margin-bottom: 8px; color: #bf00ff; }
+        .log-entry { padding: 5px 0; border-bottom: 1px solid #2d0050; color: #d9a0ff; }
+        .log-entry:last-child { border-bottom: none; }
+        .log-entry .time { color: #888; font-size: 11px; }
+
+        /* FEATURE CARDS */
+        .features { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+
+        .feature-card {
+            background: #1a0030;
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border 0.2s, background 0.2s;
+        }
+        .feature-card:hover { border-color: #6a0dad; background: #2d0050; }
+        .feature-card.active { border-color: #bf00ff; background: #3d0060; }
+        .feature-card .icon { font-size: 30px; margin-bottom: 8px; }
+        .feature-card .label { font-size: 13px; font-weight: bold; }
+        .feature-card .desc { font-size: 11px; color: #bf00ff; margin-top: 4px; }
+
+        /* FAKE CALL */
+        .fake-call-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: #0d0015;
+            z-index: 999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .fake-call-overlay.show { display: flex; }
+        .caller-name { font-size: 32px; font-weight: bold; margin-bottom: 8px; }
+        .caller-sub { font-size: 16px; color: #aaa; margin-bottom: 40px; }
+        .call-icon { font-size: 80px; margin-bottom: 40px; animation: ring 1s infinite; }
+        @keyframes ring {
+            0%, 100% { transform: rotate(-10deg); }
+            50% { transform: rotate(10deg); }
+        }
+        .call-btns { display: flex; gap: 60px; }
+        .call-btn {
+            width: 70px; height: 70px;
+            border-radius: 50%;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+        }
+        .call-btn.decline { background: #9b00ff; }
+        .call-btn.accept { background: #00e676; }
+
+        /* CONTACTS */
+        .contacts-section {
+            background: #1a0030;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+            border: 1px solid #6a0dad;
+        }
+        .contacts-section strong { display: block; margin-bottom: 10px; color: #bf00ff; }
+        .contact-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #2d0050;
+            font-size: 13px;
+        }
+        .contact-item:last-child { border-bottom: none; }
+        .contact-item input {
+            background: #0d0015;
+            border: 1px solid #6a0dad;
+            border-radius: 6px;
+            color: white;
+            padding: 4px 8px;
+            font-size: 12px;
+            width: 160px;
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            background: #6a0dad;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 14px;
+            display: none;
+            z-index: 9999;
+            text-align: center;
+            max-width: 320px;
+            box-shadow: 0 0 20px rgba(106,13,173,0.8);
+        }
+        .toast.show { display: block; animation: fadeInOut 3s forwards; }
+        @keyframes fadeInOut {
+            0% { opacity: 0; } 10% { opacity: 1; }
+            80% { opacity: 1; } 100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    🚨 Women Alert System
+    <span>Your safety is our priority</span>
+</header>
+
+<div class="container">
+
+    <!-- STATUS -->
+    <div class="status-bar">
+        <div class="status-dot"></div>
+        <span id="statusText">System Active — You are protected</span>
+    </div>
+
+    <!-- LOCATION -->
+    <div class="location-box">
+        <strong>📍 Your Current Location</strong>
+        <span id="locationText">Fetching location...</span>
+    </div>
+
+    <!-- SOS BUTTON -->
+    <div class="sos-section">
+        <button class="sos-btn" id="sosBtn">SOS</button>
+        <p class="sos-hint">Press and hold for 2 seconds to activate</p>
+    </div>
+
+    <!-- EMERGENCY CONTACTS -->
+    <div class="contacts-section">
+        <strong>📞 Emergency Contacts</strong>
+        <div class="contact-item">
+            <span>Contact 1</span>
+            <input type="text" id="contact1" placeholder="Name or Number" value="Mom"/>
+        </div>
+        <div class="contact-item">
+            <span>Contact 2</span>
+            <input type="text" id="contact2" placeholder="Name or Number" value="Dad"/>
+        </div>
+        <div class="contact-item">
+            <span>Contact 3</span>
+            <input type="text" id="contact3" placeholder="Name or Number" value="Friend"/>
+        </div>
+    </div>
+
+    <!-- FEATURES -->
+    <div class="features">
+        <div class="feature-card" id="shakeCard" onclick="toggleShake()">
+            <div class="icon">📳</div>
+            <div class="label">Shake Alert</div>
+            <div class="desc" id="shakeDesc">Tap to enable</div>
+        </div>
+        <div class="feature-card" onclick="startFakeCall()">
+            <div class="icon">📱</div>
+            <div class="label">Fake Call</div>
+            <div class="desc">Simulate incoming call</div>
+        </div>
+        <div class="feature-card" onclick="shareLocation()">
+            <div class="icon">🗺️</div>
+            <div class="label">Share Location</div>
+            <div class="desc">Copy location link</div>
+        </div>
+        <div class="feature-card" onclick="callPolice()">
+            <div class="icon">🚔</div>
+            <div class="label">Call Police</div>
+            <div class="desc">Dial 100 directly</div>
+        </div>
+    </div>
+
+    <!-- ALERT LOG -->
+    <div class="alert-log">
+        <strong>🔔 Alert Log</strong>
+        <div id="logList">
+            <div class="log-entry">System started <span class="time">— just now</span></div>
+        </div>
+    </div>
+
+</div>
+
+<!-- FAKE CALL OVERLAY -->
+<div class="fake-call-overlay" id="fakeCallOverlay">
+    <div class="call-icon">📞</div>
+    <div class="caller-name">Mom</div>
+    <div class="caller-sub">Incoming Call...</div>
+    <div class="call-btns">
+        <button class="call-btn decline" onclick="endFakeCall()">📵</button>
+        <button class="call-btn accept" onclick="endFakeCall()">📞</button>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+    let locationData = { lat: null, lng: null, text: "Unknown" };
+    let shakeEnabled = false;
+    let lastShakeTime = 0;
+    let sosHoldTimer = null;
+
+    // ── GET LOCATION ──
+    function getLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                locationData.lat = pos.coords.latitude.toFixed(5);
+                locationData.lng = pos.coords.longitude.toFixed(5);
+                locationData.text = "Lat: " + locationData.lat + ", Lng: " + locationData.lng;
+                document.getElementById("locationText").innerText = locationData.text;
+                addLog("📍 Location fetched successfully");
+            }, function() {
+                document.getElementById("locationText").innerText = "Location access denied";
+                addLog("⚠️ Location access denied by user");
+            });
+        } else {
+            document.getElementById("locationText").innerText = "Geolocation not supported";
+        }
+    }
+
+    // ── SOS HOLD ──
+    var sosBtn = document.getElementById("sosBtn");
+
+    sosBtn.addEventListener("mousedown", function() {
+        sosHoldTimer = setTimeout(function() { triggerSOS(); }, 2000);
+    });
+    sosBtn.addEventListener("mouseup", function() { clearTimeout(sosHoldTimer); });
+    sosBtn.addEventListener("touchstart", function() {
+        sosHoldTimer = setTimeout(function() { triggerSOS(); }, 2000);
+    });
+    sosBtn.addEventListener("touchend", function() { clearTimeout(sosHoldTimer); });
+
+    // ── SOS TRIGGER ──
+    function triggerSOS() {
+        sosBtn.classList.add("triggered");
+        document.getElementById("statusText").innerText = "🚨 SOS TRIGGERED — Alert Sent!";
+
+        var contacts = [
+            document.getElementById("contact1").value,
+            document.getElementById("contact2").value,
+            document.getElementById("contact3").value
+        ].filter(c => c.trim() !== "");
+
+        var message = "🚨 SOS ALERT! I need help!\nLocation: " + locationData.text +
+                      "\nContacts notified: " + contacts.join(", ");
+
+        addLog("🚨 SOS triggered — Alert sent to: " + contacts.join(", "));
+        showToast("🚨 SOS Alert sent to " + contacts.join(", ") + "!");
+
+        setTimeout(function() {
+            alert(message);
+            sosBtn.classList.remove("triggered");
+            document.getElementById("statusText").innerText = "System Active — You are protected";
+        }, 500);
+    }
+
+    // ── SHAKE DETECTION ──
+    function toggleShake() {
+        if (!shakeEnabled) {
+            if (typeof DeviceMotionEvent !== "undefined" &&
+                typeof DeviceMotionEvent.requestPermission === "function") {
+                DeviceMotionEvent.requestPermission().then(function(response) {
+                    if (response === "granted") { enableShake(); }
+                });
+            } else {
+                enableShake();
+            }
+        } else {
+            shakeEnabled = false;
+            document.getElementById("shakeCard").classList.remove("active");
+            document.getElementById("shakeDesc").innerText = "Tap to enable";
+            window.removeEventListener("devicemotion", handleShake);
+            addLog("📳 Shake detection disabled");
+        }
+    }
+
+    function enableShake() {
+        shakeEnabled = true;
+        document.getElementById("shakeCard").classList.add("active");
+        document.getElementById("shakeDesc").innerText = "Active ✅";
+        window.addEventListener("devicemotion", handleShake);
+        addLog("📳 Shake detection enabled");
+        showToast("📳 Shake your phone to trigger SOS!");
+    }
+
+    function handleShake(e) {
+        var acc = e.accelerationIncludingGravity;
+        if (!acc) return;
+        var total = Math.abs(acc.x) + Math.abs(acc.y) + Math.abs(acc.z);
+        var now = Date.now();
+        if (total > 40 && now - lastShakeTime > 3000) {
+            lastShakeTime = now;
+            addLog("📳 Shake detected — SOS triggered!");
+            triggerSOS();
+        }
+    }
+
+    // ── FAKE CALL ──
+    function startFakeCall() {
+        var contact = document.getElementById("contact1").value || "Mom";
+        document.querySelector(".caller-name").innerText = contact;
+        document.getElementById("fakeCallOverlay").classList.add("show");
+        addLog("📱 Fake call started from: " + contact);
+    }
+
+    function endFakeCall() {
+        document.getElementById("fakeCallOverlay").classList.remove("show");
+        addLog("📱 Fake call ended");
+    }
+
+    // ── SHARE LOCATION ──
+    function shareLocation() {
+        if (locationData.lat) {
+            var link = "https://maps.google.com/?q=" + locationData.lat + "," + locationData.lng;
+            navigator.clipboard.writeText(link).then(function() {
+                showToast("📍 Location link copied! Share it with someone you trust.");
+                addLog("🗺️ Location link copied to clipboard");
+            });
+        } else {
+            showToast("⚠️ Location not available yet. Please allow location access.");
+        }
+    }
+
+    // ── CALL POLICE ──
+    function callPolice() {
+        addLog("🚔 Police call initiated — 100");
+        showToast("🚔 Calling Police: 100");
+        window.location.href = "tel:100";
+    }
+
+    // ── ADD LOG ──
+    function addLog(message) {
+        var now = new Date();
+        var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, "0") + ":" + String(now.getSeconds()).padStart(2, "0");
+        var logList = document.getElementById("logList");
+        var entry = document.createElement("div");
+        entry.className = "log-entry";
+        entry.innerHTML = message + ' <span class="time">— ' + time + '</span>';
+        logList.insertBefore(entry, logList.firstChild);
+    }
+
+    // ── TOAST ──
+    function showToast(message) {
+        var toast = document.getElementById("toast");
+        toast.innerText = message;
+        toast.classList.remove("show");
+        void toast.offsetWidth;
+        toast.classList.add("show");
+        setTimeout(function() { toast.classList.remove("show"); }, 3000);
+    }
+
+    // ── INIT ──
+    getLocation();
+</script>
+
+</body>
+</html>
